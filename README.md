@@ -1,36 +1,36 @@
-# 🚗 Velocímetro Automotivo HUD v2.0 - Telemetria GPS de Alta Precisão & Barra de LED RPM
+# 🚗 Velocímetro Automotivo HUD v2.1 - Telemetria GPS de Alta Precisão & Speed Racer Dark AMOLED RGB
 
-[![Download APK](https://img.shields.io/badge/Download_APK-VelocimetroAutomotivo.apk-00F0FF?style=for-the-badge&logo=android)](https://github.com/lokaovida-eng/VelocimetroAutomotivo/releases/download/v2.0.0/VelocimetroAutomotivo.apk)
-[![Version](https://img.shields.io/badge/Version-2.0.0-00FF66?style=for-the-badge)](https://github.com/lokaovida-eng/VelocimetroAutomotivo)
-[![Kotlin](https://img.shields.io/badge/Kotlin-1.9.22-7F52FF?style=for-the-badge&logo=kotlin)](https://kotlinlang.org/)
+[![Download APK](https://img.shields.io/badge/Download_APK-VelocimetroAutomotivo.apk-00F0FF?style=for-the-badge&logo=android)](https://github.com/lokaovida-eng/VelocimetroAutomotivo/releases/download/v2.1.0/VelocimetroAutomotivo.apk)
+[![Version](https://img.shields.io/badge/Version-2.1.0-00FF66?style=for-the-badge)](https://github.com/lokaovida-eng/VelocimetroAutomotivo)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.0-7F52FF?style=for-the-badge&logo=kotlin)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=android)](https://developer.android.com/jetpack/compose)
 
-**Velocímetro Automotivo HUD** é um aplicativo Android de telemetria GPS e monitoramento de viagens de alta precisão. Projetado com **100% de transparência Edge-to-Edge**, **feedback tátil de baixa latência**, **tipografia 3D neon para velocidade** e uma **barra de LEDs de troca de marcha com resposta ultra-rápida (90 ms)**.
+**Velocímetro Automotivo HUD** é um aplicativo Android de telemetria GPS e monitoramento de viagens de alta precisão. Projetado com **100% de transparência Edge-to-Edge**, **estilo Speed Racer Dark AMOLED RGB**, **tipografia 3D neon para velocidade** e uma **barra de LEDs de troca de marcha de alta sensibilidade**.
 
 ---
 
 ## 🚀 Principais Características
 
-### ⚡ Barra de LEDs de RPM / Shift Light (Resposta 90ms)
-- **16 Segmentos LED Multicores (`#00FFCC` ➔ `#00FF66` ➔ `#FFFFCC00` ➔ `#FFFF0055`)**: Aumentam velozmente ao pisar no acelerador, simulando as luzes de troca de marcha de carros de corrida.
-- **Tipografia Neon 3D Dinâmica**: Digitos digitais com contorno em brilho 3D e mudanças de cor conforme a velocidade.
-- **100% Zero Bordas Pretas**: Layout Edge-to-Edge para a Tela de Capa (*Flex Window*) do Samsung Galaxy Z Flip 5 / 6 e smartphones padrão.
+### ⚡ Barra de LEDs de RPM / Shift Light & Tema Speed Racer
+- **16 Segmentos LED Multicores (`#00FFCC` ➔ `#0099FF` ➔ `#CC00FF` ➔ `#FF0044`)**: Barra de RPM com iluminação neon reativa à velocidade.
+- **Tipografia Neon 3D & Emblema Mach 5**: Animação com contornos RGB, efeito glow pulse e vibração tátil ao acelerar.
+- **100% Zero Bordas Pretas**: Layout Edge-to-Edge para a Tela de Capa (*Flex Window*) do Samsung Galaxy Z Flip e smartphones padrão.
 
 ### 📱 Tela de Capa do Samsung Galaxy Z Flip & Widgets
-- **Integração Nativa com Tela de Capa**: Suporte completo para os widgets da Tela de Capa do Z Flip via Samsung Good Lock / MultiStar.
-- **Sincronização em Tempo Real**: Atualização instantânea na tela inicial e no widget da capa durante a condução.
+- **Integração Nativa com Tela de Capa**: Suporte completo para os widgets e execução direta na Tela de Capa do Z Flip via Good Lock / MultiStar / Cover Launcher.
+- **Sincronização em Tempo Real**: Atualização instantânea da velocidade e telemetria nos widgets da tela inicial e da tela de capa.
 
-### ⏱️ Telemetria GPS de Baixa Latência
-- **Sincronização GPS 100ms**: Atualizações com latência mínima e filtragem de ruído para resposta imediata do velocímetro.
-- **Contador Automático de Viagem**: Registra o tempo ativo e a distância percorrida (`KM`).
+### ⏱️ Telemetria GPS de Baixa Latência (100ms)
+- **Sincronização GPS 100ms**: Resposta imediata do velocímetro e filtragem de ruído para paradas.
+- **Contador de Viagem**: Registra tempo ativo, distância percorrida (`km`) e bússola cardinal digital.
 
 ---
 
-## 📥 Download Direto do APK (Release Oficial v2.0.0)
+## 📥 Download Direto do APK (Release Oficial v2.1.0)
 
-Baixe o instalador compilado **VelocimetroAutomotivo.apk** (v2.0.0) diretamente no seu dispositivo:
+Baixe o instalador compilado **VelocimetroAutomotivo.apk** (v2.1.0) diretamente no seu dispositivo:
 
-👉 **[Baixar Velocímetro Automotivo APK (v2.0.0)](https://github.com/lokaovida-eng/VelocimetroAutomotivo/releases/download/v2.0.0/VelocimetroAutomotivo.apk)**
+👉 **[Baixar Velocímetro Automotivo APK (v2.1.0)](https://github.com/lokaovida-eng/VelocimetroAutomotivo/releases/download/v2.1.0/VelocimetroAutomotivo.apk)**
 
 ---
 

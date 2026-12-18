@@ -63,7 +63,7 @@ tasks.matching { it.name == "assembleDebug" }.configureEach {
             }.result.get()
 
             providers.exec {
-                commandLine("git", "commit", "-m", "Publish VelocimetroAutomotivo.apk v2.0.0 with dedicated README and package com.velocimetro.automotivo")
+                commandLine("git", "commit", "-m", "Publish VelocimetroAutomotivo.apk v2.1.0 with Speed Racer Telemetry and Z Flip Cover Display support")
             }.result.get()
 
             providers.exec {
