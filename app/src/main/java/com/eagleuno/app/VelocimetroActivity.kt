@@ -2,6 +2,8 @@ package com.eagleuno.app
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.Sensor
@@ -14,6 +16,7 @@ import android.location.LocationManager
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -26,11 +29,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
@@ -39,8 +47,10 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -68,6 +78,8 @@ fun SpeedRacerTelemetryApp(onBackClick: () -> Unit) {
     var tempoDecorridoSegundos by remember { mutableLongStateOf(0L) }
     var direcaoBussola by remember { mutableStateOf("N") }
     var resetTrigger by remember { mutableIntStateOf(0) }
+    var showDonateDialog by remember { mutableStateOf(false) }
+
     var hasPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(
@@ -204,12 +216,17 @@ fun SpeedRacerTelemetryApp(onBackClick: () -> Unit) {
         tempoViagem = tempoFormatado,
         direcaoBussola = direcaoBussola,
         onBackClick = onBackClick,
+        onDonateClick = { showDonateDialog = true },
         onResetClick = {
             distanciaMetros = 0.0
             velocidadeKmh = 0
             resetTrigger++
         }
     )
+
+    if (showDonateDialog) {
+        DonateDialog(onDismiss = { showDonateDialog = false })
+    }
 }
 
 @Composable
@@ -219,6 +236,7 @@ fun SpeedRacerHudScreen(
     tempoViagem: String,
     direcaoBussola: String,
     onBackClick: () -> Unit,
+    onDonateClick: () -> Unit,
     onResetClick: () -> Unit
 ) {
     // Animação contínua do arco-íris RGB nas bordas
@@ -227,18 +245,18 @@ fun SpeedRacerHudScreen(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = LinearEasing),
+            animation = tween(durationMillis = 2000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "rgb_angle"
     )
 
-    // Pulso de brilho RGB no número da velocidade
+    // Pulso de brilho RGB intenso no número da velocidade
     val glowPulse by infiniteTransition.animateFloat(
-        initialValue = 18f,
-        targetValue = 42f,
+        initialValue = 24f,
+        targetValue = 54f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "glow_pulse"
@@ -247,9 +265,9 @@ fun SpeedRacerHudScreen(
     // Vibração do emblema Mach 5 quando o carro está andando
     val machVibration by infiniteTransition.animateFloat(
         initialValue = 0f,
-        targetValue = if (velocidadeKmh > 0) -4f else 0f,
+        targetValue = if (velocidadeKmh > 0) -5f else 0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 80, easing = LinearEasing),
+            animation = tween(durationMillis = 75, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "mach_vibration"
@@ -273,31 +291,34 @@ fun SpeedRacerHudScreen(
                 rotate(degrees = rgbAngle) {
                     drawRect(
                         brush = Brush.sweepGradient(rgbSpectrum),
-                        style = Stroke(width = 10.dp.toPx())
+                        style = Stroke(width = 12.dp.toPx())
                     )
                 }
             }
-            .padding(14.dp)
+            .padding(12.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // 1. TOPO: Botão Voltar, Bússola [ (A) SE ] e Reset
+            // 1. TOPO: Voltar | Bússola | Botão Doação ☕ | Reset
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Botão Voltar
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(38.dp)
                         .border(1.5.dp, Color(0xFFFF0055), CircleShape)
                         .clickable { onBackClick() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "<", color = Color(0xFFFF0055), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(text = "<", color = Color(0xFFFF0055), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
+
+                // Bússola + Bandeira Quadriculada
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "[ 🧭 $direcaoBussola ]",
@@ -308,17 +329,38 @@ fun SpeedRacerHudScreen(
                     Spacer(modifier = Modifier.width(6.dp))
                     CheckeredFlagIcon()
                 }
+
+                // Botão de Doação ☕ / Apoiar
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xFF1E1400))
+                        .border(1.5.dp, Color(0xFFFFD700), RoundedCornerShape(20.dp))
+                        .clickable { onDonateClick() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "☕ DOAR",
+                        color = Color(0xFFFFD700),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+
+                // Botão Reset
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
                         .border(1.5.dp, Color(0xFF00FFCC), CircleShape)
                         .clickable { onResetClick() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "↻", color = Color(0xFF00FFCC), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(text = "↻", color = Color(0xFF00FFCC), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            // 2. CENTRO: Velocímetro Chibi Gigante + Divisor Quadriculado + Telemetria + Emblema Mach 5
+
+            // 2. CENTRO: Número da Velocidade GIGANTE + Telemetria + Emblema Mach 5
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -326,14 +368,13 @@ fun SpeedRacerHudScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                // Esquerda: Número da Velocidade Grande com Aerofólio Chibi e Brilho RGB
+                // Esquerda: NÚMERO DA VELOCIDADE GIGANTE (150sp) com Aerofólio Chibi e Glow RGB
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Mini aerofólio chibi acima do número
                     ChibiSpoilerBadge()
                     Text(
                         text = "$velocidadeKmh",
                         style = TextStyle(
-                            fontSize = 112.sp,
+                            fontSize = 148.sp,
                             fontWeight = FontWeight.Black,
                             brush = Brush.linearGradient(
                                 colors = listOf(
@@ -352,20 +393,21 @@ fun SpeedRacerHudScreen(
                     Text(
                         text = "km/h",
                         color = Color(0xFF00FFCC),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Black
                     )
                 }
-                // Divisor Vertical estilo Faixa de Corrida Speed Racer
+
+                // Divisor Vertical Faixa Speed Racer
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    repeat(7) { index ->
+                    repeat(8) { index ->
                         Box(
                             modifier = Modifier
-                                .width(4.dp)
-                                .height(10.dp)
+                                .width(5.dp)
+                                .height(12.dp)
                                 .background(
                                     if (index % 2 == 0) Color(0xFFFF0044) else Color(0xFF00FFFF),
                                     RoundedCornerShape(2.dp)
@@ -373,43 +415,140 @@ fun SpeedRacerHudScreen(
                         )
                     }
                 }
-                // Direita: Distância, Tempo e Emblema Chibi Mach 5 (M)
+
+                // Direita: Telemetria (Distância, Tempo e Emblema Mach 5)
                 Column(horizontalAlignment = Alignment.Start) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(text = "🛣️ ", fontSize = 16.sp)
                         Text(
                             text = "$distanciaKm km",
                             color = Color.White,
-                            fontSize = 19.sp,
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(text = "⏱️ ", fontSize = 16.sp)
                         Text(
                             text = tempoViagem,
                             color = Color(0xFF00FFFF),
-                            fontSize = 19.sp,
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    // Emblema Chibi Speed Racer Mach 5 animado
+                    Spacer(modifier = Modifier.height(14.dp))
+                    // Emblema Chibi Mach 5
                     Box(modifier = Modifier.offset(y = machVibration.dp)) {
                         SpeedRacerMach5Emblem()
                     }
                 }
             }
-            // 3. BASE: Barra de 16 Segmentos LED RPM / Shift Light
-            SpeedRacerRpmBar(velocidadeKmh = velocidadeKmh, totalSegmentos = 16)
+
+            // 3. BASE: Barra LED Futurista com Blocos Angulados e Efeito Redline
+            FuturisticRpmLedBar(velocidadeKmh = velocidadeKmh, totalSegmentos = 16)
+        }
+    }
+}
+
+@Composable
+fun DonateDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val pixKey = "lokaovida-eng@eagleuno.app"
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = Color(0xFF0D0D12),
+            tonalElevation = 8.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .border(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFD700), Color(0xFFFF0066))), RoundedCornerShape(20.dp))
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "☕ APOIE O PROJETO",
+                    color = Color(0xFFFFD700),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Black,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Gostou do Velocímetro Automotivo HUD? Sua doação PIX ajuda a manter o aplicativo gratuito e com atualizações constantes!",
+                    color = Color.White.copy(alpha = 0.9f),
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Chave Pix Container
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF181822), RoundedCornerShape(12.dp))
+                        .border(1.dp, Color(0xFF00FFFF), RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "CHAVE PIX (E-MAIL)",
+                            color = Color(0xFF00FFCC),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = pixKey,
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Button(
+                        onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            val clip = ClipData.newPlainText("Pix Key", pixKey)
+                            clipboard.setPrimaryClip(clip)
+                            Toast.makeText(context, "Chave PIX copiada!", Toast.LENGTH_SHORT).show()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD700)),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(text = "📋 COPIAR PIX", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Button(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF222230)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(text = "FECHAR", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
 fun ChibiSpoilerBadge() {
-    Canvas(modifier = Modifier.width(90.dp).height(16.dp)) {
+    Canvas(modifier = Modifier.width(110.dp).height(20.dp)) {
         val w = size.width
         val h = size.height
         // Asa do aerofólio neon
@@ -417,7 +556,7 @@ fun ChibiSpoilerBadge() {
             brush = Brush.horizontalGradient(listOf(Color(0xFFFF0055), Color(0xFF00FFFF))),
             start = Offset(0f, h * 0.3f),
             end = Offset(w, h * 0.3f),
-            strokeWidth = 5f,
+            strokeWidth = 6f,
             cap = StrokeCap.Round
         )
         // Suportes
@@ -428,7 +567,7 @@ fun ChibiSpoilerBadge() {
 
 @Composable
 fun CheckeredFlagIcon() {
-    Canvas(modifier = Modifier.size(20.dp)) {
+    Canvas(modifier = Modifier.size(22.dp)) {
         val cell = size.width / 4f
         for (row in 0 until 3) {
             for (col in 0 until 4) {
@@ -449,13 +588,13 @@ fun SpeedRacerMach5Emblem() {
         modifier = Modifier
             .background(Color(0xFF0D0D0D), RoundedCornerShape(12.dp))
             .border(1.5.dp, Color(0xFFFF0044), RoundedCornerShape(12.dp))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Círculo branco com o icônico "M" vermelho do Mach 5
+        // Círculo branco com "M" do Mach 5
         Box(
             modifier = Modifier
-                .size(26.dp)
+                .size(28.dp)
                 .background(Color.White, CircleShape)
                 .border(1.5.dp, Color(0xFFFF0044), CircleShape),
             contentAlignment = Alignment.Center
@@ -464,7 +603,7 @@ fun SpeedRacerMach5Emblem() {
                 text = "M",
                 color = Color(0xFFFF0033),
                 fontWeight = FontWeight.Black,
-                fontSize = 15.sp
+                fontSize = 16.sp
             )
         }
         Spacer(modifier = Modifier.width(6.dp))
@@ -486,47 +625,101 @@ fun SpeedRacerMach5Emblem() {
 }
 
 @Composable
-fun SpeedRacerRpmBar(velocidadeKmh: Int, totalSegmentos: Int = 16) {
-    // Escala de 0 a 160 km/h distribuída nos 16 LEDs
+fun FuturisticRpmLedBar(velocidadeKmh: Int, totalSegmentos: Int = 16) {
     val blocosAtivos = ((velocidadeKmh / 160f) * totalSegmentos).toInt().coerceIn(1, totalSegmentos)
+
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            for (i in 0 until totalSegmentos) {
-                val corSegmento = when {
-                    i < 5 -> Color(0xFF00FFCC)   // Verde Mint / Ciano
-                    i < 10 -> Color(0xFF0099FF)  // Azul Neon
-                    i < 13 -> Color(0xFFCC00FF)  // Roxo / Magenta
-                    else -> Color(0xFFFF0044)    // Vermelho Mach 5 (Redline)
-                }
-                val isAtivo = i < blocosAtivos
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(26.dp)
-                        .background(
-                            color = if (isAtivo) corSegmento else Color(0xFF101010),
-                            shape = RoundedCornerShape(4.dp)
-                        )
-                        .border(
-                            width = 1.5.dp,
-                            color = corSegmento.copy(alpha = if (isAtivo) 1f else 0.4f),
-                            shape = RoundedCornerShape(4.dp)
-                        )
-                )
-            }
-        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 3.dp),
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            for (i in 0 until totalSegmentos) {
+                val isAtivo = i < blocosAtivos
+
+                // Esquema de Cores Neon por Faixa de RPM
+                val (primaryColor, glowColor) = when {
+                    i < 5 -> Pair(Color(0xFF00FFCC), Color(0xFF00FF99))   // Mint Cyberpunk
+                    i < 10 -> Pair(Color(0xFF0099FF), Color(0xFF00CCFF))  // Azul Elétrico
+                    i < 13 -> Pair(Color(0xFFCC00FF), Color(0xFFFF00FF))  // Magenta Neon
+                    else -> Pair(Color(0xFFFF0044), Color(0xFFFF3300))    // Vermelho Redline Mach 5
+                }
+
+                // Quadrado Futurista Angulado / Paralelogramo
+                Canvas(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(30.dp)
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    val skew = 5f // Angulação no topo para formato esportivo chamfered
+
+                    val path = Path().apply {
+                        moveTo(skew, 0f)
+                        lineTo(w, 0f)
+                        lineTo(w - skew, h)
+                        lineTo(0f, h)
+                        close()
+                    }
+
+                    if (isAtivo) {
+                        // Preenchimento brilhante com gradiente
+                        drawPath(
+                            path = path,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(Color.White.copy(alpha = 0.9f), primaryColor, glowColor)
+                            )
+                        )
+                        // Borda neon brilhante
+                        drawPath(
+                            path = path,
+                            color = primaryColor,
+                            style = Stroke(width = 3f)
+                        )
+                    } else {
+                        // Inativo: Vidro translúcido escuro com borda sutil
+                        drawPath(
+                            path = path,
+                            color = Color(0xFF121218)
+                        )
+                        drawPath(
+                            path = path,
+                            color = primaryColor.copy(alpha = 0.25f),
+                            style = Stroke(width = 1.5f)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Rótulos Infinitos RPM
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(text = "🏁 START", color = Color(0xFF00FFCC), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text(text = "RPM TURBO 🔥", color = Color(0xFFFF0044), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = "🏁 0 KM/H",
+                color = Color(0xFF00FFCC),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Black
+            )
+            Text(
+                text = if (velocidadeKmh > 120) "🔥 TURBO MAX!" else "⚡ SHIFT LIGHT",
+                color = if (velocidadeKmh > 120) Color(0xFFFF0044) else Color(0xFF0099FF),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Black
+            )
+            Text(
+                text = "160 KM/H 🚀",
+                color = Color(0xFFFF0044),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Black
+            )
         }
     }
 }
