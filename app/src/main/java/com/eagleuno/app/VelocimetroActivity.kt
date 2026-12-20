@@ -2,9 +2,8 @@ package com.eagleuno.app
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -13,6 +12,7 @@ import android.hardware.SensorManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
@@ -29,16 +29,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
@@ -47,10 +43,8 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -78,7 +72,6 @@ fun SpeedRacerTelemetryApp(onBackClick: () -> Unit) {
     var tempoDecorridoSegundos by remember { mutableLongStateOf(0L) }
     var direcaoBussola by remember { mutableStateOf("N") }
     var resetTrigger by remember { mutableIntStateOf(0) }
-    var showDonateDialog by remember { mutableStateOf(false) }
 
     var hasPermission by remember {
         mutableStateOf(
@@ -216,17 +209,23 @@ fun SpeedRacerTelemetryApp(onBackClick: () -> Unit) {
         tempoViagem = tempoFormatado,
         direcaoBussola = direcaoBussola,
         onBackClick = onBackClick,
-        onDonateClick = { showDonateDialog = true },
+        onDonateClick = {
+            try {
+                val intent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://www.paypal.com/donate/?hosted_button_id=REPB3R2VW4AVA")
+                )
+                context.startActivity(intent)
+            } catch (e: Exception) {
+                Toast.makeText(context, "Erro ao abrir PayPal", Toast.LENGTH_SHORT).show()
+            }
+        },
         onResetClick = {
             distanciaMetros = 0.0
             velocidadeKmh = 0
             resetTrigger++
         }
     )
-
-    if (showDonateDialog) {
-        DonateDialog(onDismiss = { showDonateDialog = false })
-    }
 }
 
 @Composable
@@ -301,7 +300,7 @@ fun SpeedRacerHudScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // 1. TOPO: Voltar | Bússola | Botão Doação ☕ | Reset
+            // 1. TOPO: Voltar | Bússola | Botão Doação 💳 PAYPAL | Reset
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -330,19 +329,23 @@ fun SpeedRacerHudScreen(
                     CheckeredFlagIcon()
                 }
 
-                // Botão de Doação ☕ / Apoiar
+                // Botão de Doação Oficial 💳 PAYPAL
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xFF1E1400))
-                        .border(1.5.dp, Color(0xFFFFD700), RoundedCornerShape(20.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFF003087), Color(0xFF0070BA))
+                            )
+                        )
+                        .border(1.5.dp, Color(0xFF00D2FF), RoundedCornerShape(20.dp))
                         .clickable { onDonateClick() }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "☕ DOAR",
-                        color = Color(0xFFFFD700),
+                        text = "💳 PAYPAL",
+                        color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Black
                     )
@@ -368,7 +371,7 @@ fun SpeedRacerHudScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                // Esquerda: NÚMERO DA VELOCIDADE GIGANTE (150sp) com Aerofólio Chibi e Glow RGB
+                // Esquerda: NÚMERO DA VELOCIDADE GIGANTE (148sp) com Aerofólio Chibi e Glow RGB
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     ChibiSpoilerBadge()
                     Text(
@@ -447,101 +450,6 @@ fun SpeedRacerHudScreen(
 
             // 3. BASE: Barra LED Futurista com Blocos Angulados e Efeito Redline
             FuturisticRpmLedBar(velocidadeKmh = velocidadeKmh, totalSegmentos = 16)
-        }
-    }
-}
-
-@Composable
-fun DonateDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val pixKey = "lokaovida-eng@eagleuno.app"
-
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF0D0D12),
-            tonalElevation = 8.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .border(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFD700), Color(0xFFFF0066))), RoundedCornerShape(20.dp))
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "☕ APOIE O PROJETO",
-                    color = Color(0xFFFFD700),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Black,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Gostou do Velocímetro Automotivo HUD? Sua doação PIX ajuda a manter o aplicativo gratuito e com atualizações constantes!",
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Chave Pix Container
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF181822), RoundedCornerShape(12.dp))
-                        .border(1.dp, Color(0xFF00FFFF), RoundedCornerShape(12.dp))
-                        .padding(12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "CHAVE PIX (E-MAIL)",
-                            color = Color(0xFF00FFCC),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = pixKey,
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Button(
-                        onClick = {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = ClipData.newPlainText("Pix Key", pixKey)
-                            clipboard.setPrimaryClip(clip)
-                            Toast.makeText(context, "Chave PIX copiada!", Toast.LENGTH_SHORT).show()
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD700)),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(text = "📋 COPIAR PIX", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Button(
-                        onClick = onDismiss,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF222230)),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(text = "FECHAR", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    }
-                }
-            }
         }
     }
 }
