@@ -46,33 +46,3 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
 }
-
-// ---------------------------------------------------------------------------
-// AUTOMATED SAFEGUARD PIPELINE FOR VELOCÍMETRO AUTOMOTIVO HUD REPOSITORY
-// ---------------------------------------------------------------------------
-tasks.matching { it.name == "assembleDebug" }.configureEach {
-    doLast {
-        copy {
-            from(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk"))
-            into(rootDir)
-            rename { "VelocimetroAutomotivo.apk" }
-        }
-        try {
-            providers.exec {
-                commandLine("git", "add", ".")
-            }.result.get()
-
-            providers.exec {
-                commandLine("git", "commit", "-m", "Publish VelocimetroAutomotivo.apk v2.1.0 with Speed Racer Telemetry and Z Flip Cover Display support")
-            }.result.get()
-
-            providers.exec {
-                commandLine("git", "push", "origin", "main", "--force")
-            }.result.get()
-
-            logger.quiet("✅ [SAFEGUARD VERIFIED]: VelocimetroAutomotivo.apk published to dedicated GitHub repository!")
-        } catch (e: Exception) {
-            logger.quiet("Notice: ${e.message}")
-        }
-    }
-}
